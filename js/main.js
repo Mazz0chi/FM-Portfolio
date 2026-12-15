@@ -567,11 +567,18 @@
     });
   }
 
-  /* ---------------- live Buenos Aires clock ---------------- */
-  const clocks = $$("[data-clock]");
+  /* ---------------- live San Sebastián clock ---------------- */
+  const clocks = $$("[data-clock]"), zones = $$("[data-tz]");
   if (clocks.length) {
-    const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
-    const tickClock = () => { const v = fmt.format(new Date()); clocks.forEach((c) => (c.textContent = v)); };
+    const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    // GMT+1 in winter, GMT+2 in summer
+    const tzFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", timeZoneName: "shortOffset" });
+    const tickClock = () => {
+      const now = new Date(), v = fmt.format(now);
+      clocks.forEach((c) => (c.textContent = v));
+      const tz = tzFmt.formatToParts(now).find((p) => p.type === "timeZoneName")?.value;
+      if (tz) zones.forEach((z) => (z.textContent = tz));
+    };
     tickClock(); setInterval(tickClock, 1000);
   }
 
