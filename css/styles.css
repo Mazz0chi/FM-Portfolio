@@ -392,6 +392,7 @@ ul { list-style: none; }
   font-size: .8rem; font-weight: 500; color: var(--ink-2); white-space: nowrap;
 }
 .chip-s img { width: 14px; height: 14px; }
+.chip-s--fl i { font-size: 14px; }
 .chip-s--gs { background: var(--accent-soft); box-shadow: none; color: var(--accent-strong); }
 .dlg__chips { padding: 0; }
 .dlg__chips .chip-s { height: 34px; padding: 0 14px; font-size: .88rem; background: var(--bg); box-shadow: none; }

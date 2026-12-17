@@ -1,6 +1,6 @@
 /* Project data shared by index.html (EN) and index-es.html (ES).
    Order here = order in the "All" view. Images live in assets/images/work/.
-   stack: what it was built with (keys of STACK in main.js). gs: made with GO Smartex. */
+   stack: what it was built with (keys of STACK in main.js). gs: made with GO Smartex. fl: freelance work. */
 window.PROJECTS = [
   {
     slug: "bcm-studio", cat: "web", year: 2026, img: "bcm", stack: ["claude"],
@@ -13,6 +13,19 @@ window.PROJECTS = [
     tags: { en: ["Studio", "Branding", "Web design"], es: ["Estudio", "Branding", "Diseño web"] },
     links: [
       { label: { en: "Visit website", es: "Visitar sitio" }, url: "https://bcm-portfolio.vercel.app/" }
+    ]
+  },
+  {
+    slug: "inward", cat: "web", year: 2026, img: "inward", stack: ["claude"], fl: true,
+    title: "Inward",
+    role: { en: "Designer & developer", es: "Diseñador y desarrollador" },
+    desc: {
+      en: "I designed and built the trilingual website (French, English and Spanish) of an immigration consultancy in France, organized into clear paths for companies and individuals that guide each visitor through visas, residence permits and naturalization.",
+      es: "Diseñé y desarrollé el sitio trilingüe (francés, inglés y español) de una consultora de inmigración en Francia, organizado en recorridos claros para empresas y particulares que guían a cada visitante entre visas, permisos de residencia y naturalización."
+    },
+    tags: { en: ["Immigration services", "Trilingual"], es: ["Servicios de inmigración", "Trilingüe"] },
+    links: [
+      { label: { en: "Visit website", es: "Visitar sitio" }, url: "https://www.inwardpro.com/" }
     ]
   },
   {
@@ -120,12 +133,12 @@ window.PROJECTS = [
     ]
   },
   {
-    slug: "fr-automation", cat: "web", year: 2026, img: "fr-automation", stack: ["claude"],
+    slug: "fr-automation", cat: "web", year: 2026, img: "fr-automation", stack: ["claude"], fl: true,
     title: "FR Automation",
     role: { en: "Designer & developer", es: "Diseñador y desarrollador" },
     desc: {
-      en: "A website redesign for FR Automation SRL, an industrial robotics and automation company in San Miguel, Buenos Aires. The goal was a clearer, more professional digital presence to showcase its robotic cells and automation projects.",
-      es: "Rediseño del sitio web de FR Automation SRL, empresa de robótica y automatización industrial de San Miguel, Buenos Aires. El objetivo fue darle a la marca una presencia digital más clara y profesional para mostrar sus celdas robotizadas y proyectos de automatización."
+      en: "A website redesign for FR Automation SRL, an industrial robotics and automation company in San Miguel, Buenos Aires. The goal was a clearer, more professional digital presence to showcase its robotic cells and automation projects. The live site includes later changes made by the intermediary, so it does not fully reflect my original design.",
+      es: "Rediseño del sitio web de FR Automation SRL, empresa de robótica y automatización industrial de San Miguel, Buenos Aires. El objetivo fue darle a la marca una presencia digital más clara y profesional para mostrar sus celdas robotizadas y proyectos de automatización. El sitio publicado incluye cambios posteriores hechos por el intermediario, por lo que no refleja por completo mi diseño original."
     },
     tags: { en: ["Website redesign", "Industrial"], es: ["Rediseño web", "Industria"] },
     links: [
@@ -211,7 +224,7 @@ window.PROJECTS = [
     ]
   },
   {
-    slug: "lycka", cat: "brand", year: 2024, img: "lycka", stack: [],
+    slug: "lycka", cat: "brand", year: 2024, img: "lycka", stack: [], fl: true,
     title: "Lycka",
     role: { en: "Brand designer", es: "Diseñador de marca" },
     desc: {
@@ -250,7 +263,7 @@ window.PROJECTS = [
     ]
   },
   {
-    slug: "jj-bulk", cat: "web", year: 2024, img: "jj-bulk", stack: ["wordpress"],
+    slug: "jj-bulk", cat: "web", year: 2024, img: "jj-bulk", stack: ["wordpress"], fl: true,
     title: "JJ-Bulk",
     role: { en: "Designer & developer", es: "Diseñador y desarrollador" },
     desc: {

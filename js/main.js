@@ -3,8 +3,8 @@
 (() => {
   const LANG = document.documentElement.lang === "es" ? "es" : "en";
   const T = {
-    en: { web: "Website", ux: "UX/UI", brand: "Brand & graphics", year: "Year", role: "Role", type: "Type", built: "Built with", copied: "Email copied", preview: "preview", projects: "projects", gs: "With GO Smartex", code: "HTML & CSS", more: (n) => `View all ${n} projects`, less: "Show fewer" },
-    es: { web: "Sitio web", ux: "UX/UI", brand: "Marca y gráfica", year: "Año", role: "Rol", type: "Tipo", built: "Hecho con", copied: "Email copiado", preview: "vista previa", projects: "proyectos", gs: "Con GO Smartex", code: "HTML y CSS", more: (n) => `Ver los ${n} proyectos`, less: "Ver menos" }
+    en: { web: "Website", ux: "UX/UI", brand: "Brand & graphics", year: "Year", role: "Role", type: "Type", built: "Built with", copied: "Email copied", preview: "preview", projects: "projects", gs: "With GO Smartex", fl: "Freelance", code: "HTML & CSS", more: (n) => `View all ${n} projects`, less: "Show fewer" },
+    es: { web: "Sitio web", ux: "UX/UI", brand: "Marca y gráfica", year: "Año", role: "Rol", type: "Tipo", built: "Hecho con", copied: "Email copiado", preview: "vista previa", projects: "proyectos", gs: "Con GO Smartex", fl: "Freelance", code: "HTML y CSS", more: (n) => `Ver los ${n} proyectos`, less: "Ver menos" }
   }[LANG];
 
   const $ = (s, root = document) => root.querySelector(s);
@@ -168,7 +168,8 @@
   };
   const stackChips = (p) =>
     (p.stack || []).map((k) => `<span class="chip-s"><img src="assets/icons/${STACK[k].icon}.svg" alt="" width="14" height="14">${STACK[k].label}</span>`).join("") +
-    (p.gs ? `<span class="chip-s chip-s--gs">${T.gs}</span>` : "");
+    (p.gs ? `<span class="chip-s chip-s--gs">${T.gs}</span>` : "") +
+    (p.fl ? `<span class="chip-s chip-s--fl"><i class="ph ph-briefcase"></i>${T.fl}</span>` : "");
 
   // Rows alternate two and three cards. Every card in a row has the same width, so the
   // screenshots keep their real proportions. A lone card at the end joins the row before it
