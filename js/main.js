@@ -3,8 +3,8 @@
 (() => {
   const LANG = document.documentElement.lang === "es" ? "es" : "en";
   const T = {
-    en: { web: "Website", ux: "UX/UI", brand: "Brand & graphics", year: "Year", role: "Role", type: "Type", built: "Built with", copied: "Email copied", preview: "preview", projects: "projects", gs: "With GO Smartex", fl: "Freelance", code: "HTML & CSS", more: (n) => `View all ${n} projects`, less: "Show fewer" },
-    es: { web: "Sitio web", ux: "UX/UI", brand: "Marca y gráfica", year: "Año", role: "Rol", type: "Tipo", built: "Hecho con", copied: "Email copiado", preview: "vista previa", projects: "proyectos", gs: "Con GO Smartex", fl: "Freelance", code: "HTML y CSS", more: (n) => `Ver los ${n} proyectos`, less: "Ver menos" }
+    en: { web: "Website", ux: "UX/UI", brand: "Brand & graphics", year: "Year", role: "Role", type: "Type", built: "Built with", copied: "Email copied", preview: "preview", projects: "projects", gs: "With GO Smartex", fl: "Freelance", code: "HTML & CSS", more: (n) => `View all ${n} projects`, less: "Show fewer", swipe: "Swipe or use ← → to see another project", swipeTouch: "Swipe to change project" },
+    es: { web: "Sitio web", ux: "UX/UI", brand: "Marca y gráfica", year: "Año", role: "Rol", type: "Tipo", built: "Hecho con", copied: "Email copiado", preview: "vista previa", projects: "proyectos", gs: "Con GO Smartex", fl: "Freelance", code: "HTML y CSS", more: (n) => `Ver los ${n} proyectos`, less: "Ver menos", swipe: "Deslizá o usá ← → para ver otro proyecto", swipeTouch: "Deslizá para cambiar de proyecto" }
   }[LANG];
 
   const $ = (s, root = document) => root.querySelector(s);
@@ -303,6 +303,7 @@
     panel.getAnimations().forEach((a) => a.cancel());
     dlg.showModal();
     $(".dlg__body").focus({ preventScroll: true }); // keyboard scrolling works, nothing moves
+    showHint();
     history.replaceState(null, "", `?p=${slug}${location.hash}`);
     if (reduced) return;
     const origin = originEl ? originEl.getBoundingClientRect() : null;
@@ -314,6 +315,7 @@
   function closeProject() {
     if (!dlg.open || closing) return;
     closing = true;
+    hideHint();
     history.replaceState(null, "", location.pathname + location.hash);
     if (reduced) { dlg.close(); return; }
     // shrink back toward the card of the project currently shown (if it is on screen)
@@ -367,6 +369,51 @@
     if (e.key === "ArrowRight") step(1);
     if (e.key === "ArrowLeft") step(-1);
   });
+
+  // Sideways gestures change project: two-finger swipe on a trackpad (horizontal wheel)
+  // and a finger swipe on touch screens. Fingers moving left = next, like turning a page.
+  // One gesture moves one project: the trackpad's inertia keeps firing wheel events after
+  // the fingers lift, so a new step needs a short pause first.
+  let wheelX = 0, wheelIdle = 0, wheelLocked = false;
+  dlg.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return;
+    e.preventDefault(); // also stops the browser's swipe-to-go-back
+    clearTimeout(wheelIdle);
+    wheelIdle = setTimeout(() => { wheelX = 0; wheelLocked = false; }, 220);
+    if (wheelLocked) return;
+    wheelX += e.deltaX;
+    if (Math.abs(wheelX) > 80) { wheelLocked = true; step(wheelX > 0 ? 1 : -1); hideHint(); }
+  }, { passive: false });
+  let sx = 0, sy = 0, st = 0;
+  dlg.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { st = 0; return; }
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = performance.now();
+  }, { passive: true });
+  dlg.addEventListener("touchend", (e) => {
+    if (!st) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (performance.now() - st < 700 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) { step(dx < 0 ? 1 : -1); hideHint(); }
+    st = 0;
+  }, { passive: true });
+
+  // A one-time hint about the gesture, in the top bar next to the arrows it explains:
+  // the first time a project opens in this visit.
+  const hint = document.createElement("div");
+  hint.className = "dlg__hint";
+  hint.setAttribute("aria-hidden", "true");
+  hint.innerHTML = `<i class="ph ph-hand-swipe-left"></i><span>${matchMedia("(hover: none)").matches ? T.swipeTouch : T.swipe}</span>`;
+  $(".dlg__bar").appendChild(hint);
+  let hintTimer = 0;
+  function hideHint() { clearTimeout(hintTimer); hint.classList.remove("is-on"); }
+  function showHint() {
+    let seen = false;
+    try { seen = sessionStorage.getItem("swipeHint") === "1"; sessionStorage.setItem("swipeHint", "1"); } catch (_) {}
+    if (seen || visible.length < 2) return;
+    hintTimer = setTimeout(() => {
+      hint.classList.add("is-on");
+      hintTimer = setTimeout(hideHint, 4200);
+    }, 700);
+  }
   const deep = new URLSearchParams(location.search).get("p");
   if (deep) openProject(deep);
 
