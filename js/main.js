@@ -316,6 +316,7 @@
     if (!dlg.open || closing) return;
     closing = true;
     hideHint();
+    clearDrag();
     history.replaceState(null, "", location.pathname + location.hash);
     if (reduced) { dlg.close(); return; }
     // shrink back toward the card of the project currently shown (if it is on screen)
@@ -332,9 +333,9 @@
       closing = false;
     }).catch(() => {});
   }
-  function step(dir) {
+  function step(dir, animate = true) {
     current = (current + dir + visible.length) % visible.length;
-    fillDialog(visible[current], dir);
+    fillDialog(visible[current], animate ? dir : 0);
     history.replaceState(null, "", `?p=${visible[current].slug}${location.hash}`);
   }
   dlg.addEventListener("click", (e) => {
@@ -370,31 +371,95 @@
     if (e.key === "ArrowLeft") step(-1);
   });
 
-  // Sideways gestures change project: two-finger swipe on a trackpad (horizontal wheel)
-  // and a finger swipe on touch screens. Fingers moving left = next, like turning a page.
-  // One gesture moves one project: the trackpad's inertia keeps firing wheel events after
-  // the fingers lift, so a new step needs a short pause first.
-  let wheelX = 0, wheelIdle = 0, wheelLocked = false;
+  // Sideways gestures change project, with the content held by the fingers: it follows a
+  // two-finger trackpad swipe (horizontal wheel) or a finger on a touch screen, and on
+  // release it either turns to the next project or settles back. Fingers moving left = next.
+  // The swAxis is decided once per gesture, so the slight vertical drift of a real swipe
+  // does not break it, and vertical scrolling inside the window keeps working.
+  let swX = 0, swHeld = false, swBusy = false;
+  const swW = () => dlgContent.offsetWidth || 800;
+  const swFade = (x) => 1 - Math.min(Math.abs(x) / swW(), 1) * 0.6;
+  function swDrag(x) {
+    if (!swHeld) { swHeld = true; dlgContent.classList.remove("is-swapping"); dlgContent.getAnimations().forEach((an) => an.cancel()); hideHint(); }
+    swX = x;
+    dlgContent.style.transform = `translateX(${x}px)`;
+    dlgContent.style.opacity = swFade(x);
+  }
+  function clearDrag() {
+    dlgContent.style.transform = ""; dlgContent.style.opacity = "";
+    swHeld = false; swX = 0;
+  }
+  function swBack() {
+    const x = swX; clearDrag();
+    if (!x || reduced) return;
+    dlgContent.animate([{ transform: `translateX(${x}px)`, opacity: swFade(x) }, { transform: "none", opacity: 1 }],
+      { duration: 480, easing: EASE_OUT });
+  }
+  function swTurn(dir) {
+    const x = swX; clearDrag();
+    if (reduced) { step(dir, false); return; }
+    swBusy = true;
+    const w = swW();
+    const out = dlgContent.animate(
+      [{ transform: `translateX(${x}px)`, opacity: swFade(x) }, { transform: `translateX(${-dir * w * 0.3}px)`, opacity: 0 }],
+      { duration: 260, easing: "cubic-bezier(.4, 0, .9, .6)", fill: "forwards" });
+    out.finished.then(() => {
+      step(dir, false);
+      out.cancel();
+      dlgContent.animate([{ transform: `translateX(${dir * w * 0.22}px)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 700, easing: EASE_OUT });
+      swBusy = false;
+    }).catch(() => { swBusy = false; });
+  }
+
+  // Trackpad. Wheel events come in a stream while the fingers move and keep coming from
+  // inertia after they lift; a short silence marks the end of the gesture.
+  let swAxis = null, swSX = 0, swSY = 0, swDone = false, swEnd = 0;
   dlg.addEventListener("wheel", (e) => {
-    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return;
+    const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+    const dx = e.deltaX * k, dy = e.deltaY * k;
+    clearTimeout(swEnd);
+    swEnd = setTimeout(() => {
+      if (swHeld && !swDone) Math.abs(swX) > 70 ? swTurn(swX < 0 ? 1 : -1) : swBack();
+      swAxis = null; swSX = swSY = 0; swDone = false;
+    }, 140);
+    if (!swAxis) {
+      swSX += Math.abs(dx); swSY += Math.abs(dy);
+      if (swSX + swSY < 8) { if (swSX > swSY) e.preventDefault(); return; }
+      swAxis = swSX > swSY ? "x" : "y";
+    }
+    if (swAxis !== "x") return;
     e.preventDefault(); // also stops the browser's swipe-to-go-back
-    clearTimeout(wheelIdle);
-    wheelIdle = setTimeout(() => { wheelX = 0; wheelLocked = false; }, 220);
-    if (wheelLocked) return;
-    wheelX += e.deltaX;
-    if (Math.abs(wheelX) > 80) { wheelLocked = true; step(wheelX > 0 ? 1 : -1); hideHint(); }
+    if (swDone || swBusy) return; // one gesture turns one project; inertia is ignored
+    swDrag(swX - dx);
+    if (Math.abs(swX) > Math.min(220, swW() * 0.22)) { swDone = true; swTurn(swX < 0 ? 1 : -1); }
   }, { passive: false });
-  let sx = 0, sy = 0, st = 0;
+
+  // Touch.
+  let swTX = 0, swTY = 0, swT0 = 0, swTAxis = null;
   dlg.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1) { st = 0; return; }
-    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = performance.now();
+    swTAxis = null;
+    if (e.touches.length !== 1 || swBusy) { swT0 = 0; return; }
+    swTX = e.touches[0].clientX; swTY = e.touches[0].clientY; swT0 = performance.now();
   }, { passive: true });
-  dlg.addEventListener("touchend", (e) => {
-    if (!st) return;
-    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-    if (performance.now() - st < 700 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) { step(dx < 0 ? 1 : -1); hideHint(); }
-    st = 0;
+  dlg.addEventListener("touchmove", (e) => {
+    if (!swT0) return;
+    const dx = e.touches[0].clientX - swTX, dy = e.touches[0].clientY - swTY;
+    if (!swTAxis) {
+      if (Math.abs(dx) + Math.abs(dy) < 10) return;
+      swTAxis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+    }
+    if (swTAxis === "x") swDrag(dx);
   }, { passive: true });
+  const swTouchEnd = () => {
+    if (swT0 && swTAxis === "x" && swHeld) {
+      const speed = Math.abs(swX) / Math.max(performance.now() - swT0, 1);
+      Math.abs(swX) > 80 || (Math.abs(swX) > 30 && speed > 0.45) ? swTurn(swX < 0 ? 1 : -1) : swBack();
+    }
+    swT0 = 0; swTAxis = null;
+  };
+  dlg.addEventListener("touchend", swTouchEnd, { passive: true });
+  dlg.addEventListener("touchcancel", () => { if (swHeld) swBack(); swT0 = 0; swTAxis = null; }, { passive: true });
 
   // A one-time hint about the gesture, in the top bar next to the arrows it explains:
   // the first time a project opens in this visit.

@@ -627,7 +627,7 @@ ul { list-style: none; }
 .dlg__content { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(24px, 3vw, 44px); align-items: start; }
 .dlg__gallery { display: flex; flex-direction: column; gap: 16px; }
 .dlg__side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 22px; }
-.dlg__content.is-swapping { animation: swap .55s var(--ease); }
+.dlg__content.is-swapping { animation: swap .75s var(--ease); }
 /* Gesture hint, once per visit: centered in the top bar on desktop, a pill just under
    the bar on the mobile sheet, where the bar has no room for it. */
 .dlg__bar { position: relative; }
